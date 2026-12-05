@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server Admin PPDB – MA Ibtidaussalam</title>
+  <style>
+    body{font-family:system-ui,sans-serif;background:#f3f6f2;color:#17231d;margin:0;padding:20px}
+    .wrap{max-width:1000px;margin:auto;background:#fff;padding:20px;border-radius:12px;box-shadow:0 4px 15px rgba(0,0,0,.08)}
+    h1{margin-top:0;color:#0f5b45}
+    .toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+    button{background:#0f5b45;color:#fff;border:0;padding:8px 16px;border-radius:8px;cursor:pointer;font-weight:600}
+    button.del{background:#b3261e;padding:5px 10px;font-size:12px}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{border:1px solid #d5ded7;padding:10px;text-align:left}
+    th{background:#e4f0e9}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Panel Server PPDB – MA Ibtidaussalam</h1>
+  <div class="toolbar">
+    <button onclick="muatData()">Refresh Data</button>
+    <button onclick="exportCSV()" style="background:#0891b2">Export ke Excel (CSV)</button>
+    <a href="/" target="_blank"><button style="background:#4f46e5">Buka Formulir Client</button></a>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>No. Reg</th>
+        <th>Nama Lengkap</th>
+        <th>L/P</th>
+        <th>NISN</th>
+        <th>Asal Sekolah</th>
+        <th>No. HP</th>
+        <th>Waktu Masuk</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<script>
+let semuaData = [];
+
+async function muatData() {
+  const res = await fetch('/api/pendaftar');
+  semuaData = await res.json();
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = semuaData.map(r => `
+    <tr>
+      <td><b>${r.no_reg}</b></td>
+      <td>${r.nama}</td>
+      <td>${r.jk}</td>
+      <td>${r.nisn || '-'}</td>
+      <td>${r.asal_sekolah || '-'}</td>
+      <td>${r.no_hp || '-'}</td>
+      <td>${r.created_at}</td>
+      <td><button class="del" onclick="hapus(${r.id})">Hapus</button></td>
+    </tr>
+  `).join('');
+}
+
+async function hapus(id) {
+  if (!confirm('Hapus data pendaftar ini dari database server?')) return;
+  await fetch('/api/pendaftar/' + id, { method: 'DELETE' });
+  muatData();
+}
+
+function exportCSV() {
+  if (!semuaData.length) return alert('Belum ada data.');
+  const header = ['No_Reg,Nama,JK,NISN,Asal_Sekolah,No_HP,Waktu_Daftar'];
+  const rows = semuaData.map(r => `"${r.no_reg}","${r.nama}","${r.jk}","${r.nisn}","${r.asal_sekolah}","${r.no_hp}","${r.created_at}"`);
+  const blob = new Blob([header.concat(rows).join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Data_PPDB_MA_Ibtidaussalam.csv';
+  a.click();
+}
+
+muatData();
+setInterval(muatData, 10000); // Auto-refresh setiap 10 detik
+</script>
+</body>
+</html>
